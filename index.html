@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EcoGrid 2036 — Pilotage Énergétique & Sobriété Carbone</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar__inner">
+      <div>
+        <span class="badge">Version 2036 • Climat &amp; Énergie propre</span>
+        <h1>EcoGrid 2036</h1>
+        <p class="subtitle">Suivi énergétique, détection de pics, recommandations et simulation carbone à l'horizon 2036</p>
+      </div>
+      <div class="topbar__actions">
+        <span id="sync-status" class="status-pill">Mode local (localStorage)</span>
+        <button type="button" id="btn-reset" class="btn btn-secondary">Réinitialiser démo</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-grid">
+    <!-- KPIs -->
+    <section class="kpis" aria-label="Indicateurs clés">
+      <article class="card kpi-card">
+        <span class="kpi-label">Consommation totale</span>
+        <strong id="kpi-kwh" class="kpi-value">0 kWh</strong>
+        <span class="kpi-meta">Période suivie</span>
+      </article>
+      <article class="card kpi-card">
+        <span class="kpi-label">Émissions estimées</span>
+        <strong id="kpi-co2" class="kpi-value">0 kg CO₂</strong>
+        <span class="kpi-meta" id="kpi-factor">Facteur : 0,45 kg CO₂/kWh</span>
+      </article>
+      <article class="card kpi-card kpi-card--alert">
+        <span class="kpi-label">Pics / gaspillages détectés</span>
+        <strong id="kpi-peaks" class="kpi-value">0 zone</strong>
+        <span class="kpi-meta" id="kpi-threshold">Seuil d'alerte : 18 kWh</span>
+      </article>
+      <article class="card kpi-card kpi-card--success">
+        <span class="kpi-label">Gain estimé d'ici 2036</span>
+        <strong id="kpi-2036" class="kpi-value">0 kWh</strong>
+        <span class="kpi-meta" id="kpi-co2-2036">0 kg CO₂ évités</span>
+      </article>
+    </section>
+
+    <!-- Graphique + Simulateur 2036 -->
+    <section class="split-2">
+      <article class="card">
+        <div class="card__header">
+          <h2>Consommation par zone / équipement</h2>
+          <span class="hint">Barres en rouge = au-dessus du seuil</span>
+        </div>
+        <div id="chart-container" class="bar-chart" role="img" aria-label="Graphique de consommation par zone"></div>
+      </article>
+
+      <article class="card">
+        <div class="card__header">
+          <h2>Simulateur d'optimisation &amp; horizon 2036</h2>
+        </div>
+
+        <div class="control-group">
+          <label for="reduction-range">
+            Réduction ciblée des gaspillages / pics : <strong id="reduction-val">20%</strong>
+          </label>
+          <input type="range" id="reduction-range" min="5" max="50" step="5" value="20" />
+        </div>
+
+        <div class="control-group">
+          <label for="threshold-input">Seuil d'alerte pic de charge (kWh)</label>
+          <input type="number" id="threshold-input" min="1" max="500" step="0.5" value="18" />
+        </div>
+
+        <div class="sim-summary" id="sim-summary"></div>
+      </article>
+    </section>
+
+    <!-- Formulaire d'ajout + Recommandations -->
+    <section class="split-2">
+      <article class="card">
+        <div class="card__header">
+          <h2>Ajouter un relevé de consommation</h2>
+        </div>
+        <form id="reading-form" class="form-grid">
+          <div>
+            <label for="zone-name">Zone ou équipement</label>
+            <input type="text" id="zone-name" placeholder="Ex. Salle informatique, Climatisation..." required />
+          </div>
+          <div>
+            <label for="zone-type">Catégorie</label>
+            <select id="zone-type">
+              <option value="Établissement / École">Établissement / École</option>
+              <option value="Bureau / Équipement IT">Bureau / Équipement IT</option>
+              <option value="Foyer / Éclairage">Foyer / Éclairage</option>
+              <option value="Climatisation / Thermique">Climatisation / Thermique</option>
+            </select>
+          </div>
+          <div>
+            <label for="kwh-value">Énergie consommée (kWh)</label>
+            <input type="number" id="kwh-value" min="0.1" max="1000" step="0.1" placeholder="Ex. 24.5" required />
+          </div>
+          <div>
+            <label for="offpeak-share">Part hors pointe (%)</label>
+            <input type="number" id="offpeak-share" min="0" max="100" step="5" value="30" required />
+          </div>
+          <div class="form-grid__full">
+            <button type="submit" class="btn btn-primary">Enregistrer le relevé</button>
+          </div>
+        </form>
+      </article>
+
+      <article class="card">
+        <div class="card__header">
+          <h2>Recommandations actionnables</h2>
+        </div>
+        <ul id="recommendations-list" class="rec-list"></ul>
+      </article>
+    </section>
+
+    <!-- Tableau des relevés -->
+    <section class="card">
+      <div class="card__header">
+        <h2>Historique des relevés</h2>
+        <button type="button" id="btn-export" class="btn btn-secondary">Exporter JSON</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Zone / Équipement</th>
+              <th>Catégorie</th>
+              <th>Consommation</th>
+              <th>CO₂ estimé</th>
+              <th>Hors pointe</th>
+              <th>État</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="readings-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      EcoGrid 2036 — Prototype open-source pour la sobriété énergétique et la réduction de l'empreinte carbone.
+    </div>
+  </footer>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
